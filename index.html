@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniCut 剪輯工作室</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">✂</span> MiniCut</div>
+  <input id="projectName" class="project-name" value="未命名專案" spellcheck="false">
+  <div class="topbar-actions">
+    <span id="saveState" class="save-state">已儲存</span>
+    <button id="btnNew" class="btn ghost">新專案</button>
+    <button id="btnExport" class="btn primary">匯出</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- 左側素材面板 -->
+  <section class="panel library">
+    <nav class="rail">
+      <button class="rail-btn active" data-tab="media"><i>▦</i>媒體</button>
+      <button class="rail-btn" data-tab="text"><i>T</i>文字</button>
+      <button class="rail-btn" data-tab="sticker"><i>☺</i>貼紙</button>
+      <button class="rail-btn" data-tab="effect"><i>✧</i>特效</button>
+      <button class="rail-btn" data-tab="transition"><i>⧓</i>轉場</button>
+      <button class="rail-btn" data-tab="caption"><i>💬</i>字幕</button>
+      <button class="rail-btn" data-tab="filter"><i>◐</i>濾鏡</button>
+      <button class="rail-btn" data-tab="anim"><i>✦</i>動畫</button>
+    </nav>
+    <div class="tab-body">
+      <div class="tab-page active" data-page="media">
+        <div class="page-head">
+          <span>本地素材</span>
+          <label class="btn small primary">匯入<input id="fileInput" type="file" multiple accept="video/*,audio/*,image/*" hidden></label>
+        </div>
+        <div id="mediaGrid" class="media-grid">
+          <div class="empty-hint">拖曳影片、音訊、圖片到此處<br>或點擊「匯入」</div>
+        </div>
+      </div>
+      <div class="tab-page" data-page="text">
+        <div class="page-head"><span>文字範本</span></div>
+        <div id="textPresets" class="preset-grid"></div>
+      </div>
+      <div class="tab-page" data-page="sticker">
+        <div class="page-head"><span>貼紙（點擊加入播放頭位置）</span></div>
+        <div id="stickerGrid" class="sticker-grid big"></div>
+      </div>
+      <div class="tab-page" data-page="effect">
+        <div class="page-head"><span>畫面特效（點擊加入特效軌）</span></div>
+        <div id="effectPresets" class="preset-grid"></div>
+      </div>
+      <div class="tab-page" data-page="transition">
+        <div class="page-head"><span>轉場（套用到選取片段的開頭）</span></div>
+        <div id="transPresets" class="preset-grid"></div>
+      </div>
+      <div class="tab-page" data-page="caption">
+        <div class="page-head"><span>智能字幕</span></div>
+        <div class="caption-panel">
+          <p class="note">使用 Whisper 模型在瀏覽器本機辨識語音，首次使用需下載模型（之後會快取）。</p>
+          <div class="form-row"><label>模型</label><select id="asrModel" class="select"></select></div>
+          <div class="form-row"><label>語言</label>
+            <select id="asrLang" class="select">
+              <option value="chinese">中文</option><option value="english">英文</option>
+              <option value="japanese">日文</option><option value="korean">韓文</option><option value="auto">自動偵測</option>
+            </select></div>
+          <div class="form-row"><label>範圍</label>
+            <select id="asrScope" class="select"><option value="selected">選取的片段</option><option value="all">所有有聲片段</option></select></div>
+          <button id="btnAsr" class="btn primary wide">開始識別字幕</button>
+          <div id="asrStatus" class="note"></div>
+          <div class="sec-title">字幕檔</div>
+          <div class="anim-row">
+            <label class="chip">匯入 SRT<input id="srtInput" type="file" accept=".srt,.vtt,text/plain" hidden></label>
+            <span class="chip" id="btnSrtExport">匯出 SRT</span>
+          </div>
+        </div>
+      </div>
+      <div class="tab-page" data-page="filter">
+        <div class="page-head"><span>濾鏡（套用到選取片段）</span></div>
+        <div id="filterPresets" class="preset-grid"></div>
+      </div>
+      <div class="tab-page" data-page="anim">
+        <div class="page-head"><span>動畫（套用到選取片段）</span></div>
+        <div id="animPresets" class="anim-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中央預覽 -->
+  <section class="panel preview">
+    <div class="panel-title">播放器</div>
+    <div id="stage" class="stage">
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+        <div id="selBox" class="sel-box hidden"><div class="sel-handle"></div></div>
+      </div>
+    </div>
+    <div class="transport">
+      <span class="timecode"><b id="tcNow">00:00:00</b> / <span id="tcTotal">00:00:00</span></span>
+      <div class="transport-center">
+        <button id="btnPrev" class="icon-btn" title="上一幀 (←)">⏮</button>
+        <button id="btnPlay" class="icon-btn play" title="播放/暫停 (空白鍵)">▶</button>
+        <button id="btnNext" class="icon-btn" title="下一幀 (→)">⏭</button>
+      </div>
+      <select id="aspectSel" class="select" title="畫面比例">
+        <option value="16:9">16:9</option><option value="9:16">9:16</option>
+        <option value="1:1">1:1</option><option value="4:3">4:3</option>
+        <option value="3:4">3:4</option><option value="21:9">21:9</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- 右側屬性 -->
+  <section class="panel inspector">
+    <div class="panel-title" id="inspectorTitle">草稿參數</div>
+    <div id="inspectorBody" class="inspector-body"></div>
+  </section>
+</main>
+
+<div id="resizer" class="resizer"></div>
+
+<!-- 時間軸 -->
+<section id="timeline" class="timeline">
+  <div class="tl-toolbar">
+    <button class="icon-btn" id="btnUndo" title="復原 (Ctrl+Z)">↶</button>
+    <button class="icon-btn" id="btnRedo" title="重做 (Ctrl+Y)">↷</button>
+    <span class="sep"></span>
+    <button class="icon-btn" id="btnSplit" title="分割 (Ctrl+B)">✂</button>
+    <button class="icon-btn" id="btnDelete" title="刪除 (Delete)">🗑</button>
+    <button class="icon-btn" id="btnDup" title="複製片段 (Ctrl+D)">⧉</button>
+    <button class="icon-btn" id="btnFreeze" title="定格（在播放頭插入 3 秒靜止畫面）">❄</button>
+    <button class="icon-btn" id="btnReverse" title="倒放">⇆</button>
+    <button class="icon-btn" id="btnMarker" title="新增標記 (M)">⚑</button>
+    <button class="icon-btn" id="btnBeats" title="自動踩點（選取音訊/影片）">♫</button>
+    <span class="sep"></span>
+    <label class="toggle" title="主軌磁吸"><input type="checkbox" id="magnetToggle" checked> 主軌磁吸</label>
+    <label class="toggle" title="吸附"><input type="checkbox" id="snapToggle" checked> 吸附</label>
+    <div class="spacer"></div>
+    <span class="zoom-label">縮放</span>
+    <input type="range" id="zoom" min="10" max="400" value="80">
+  </div>
+  <div id="tlScroll" class="tl-scroll">
+    <div id="tlContent" class="tl-content"></div>
+  </div>
+</section>
+
+<!-- 匯出對話框 -->
+<div id="exportModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>匯出影片</h3>
+    <div class="form-row"><label>檔名</label><input id="exName" class="input"></div>
+    <div class="form-row"><label>解析度</label>
+      <select id="exRes" class="select"><option value="0.6667">720P</option><option value="1" selected>1080P</option><option value="2">4K</option></select></div>
+    <div class="form-row"><label>影格率</label>
+      <select id="exFps" class="select"><option>24</option><option selected>30</option><option>60</option></select></div>
+    <div class="form-row"><label>格式</label><select id="exFmt" class="select"></select></div>
+    <div class="form-row"><label>碼率</label>
+      <select id="exBitrate" class="select"><option value="4000000">低</option><option value="10000000" selected>推薦</option><option value="20000000">高</option></select></div>
+    <div id="exProgressWrap" class="progress-wrap hidden"><div id="exProgress" class="progress"></div><span id="exProgressText"></span></div>
+    <p class="note">匯出是即時錄製，請保持此分頁在前景。</p>
+    <div class="modal-actions">
+      <button id="exCancel" class="btn ghost">取消</button>
+      <button id="exStart" class="btn primary">匯出</button>
+    </div>
+  </div>
+</div>
+
+<div id="dropOverlay" class="drop-overlay hidden">放開以匯入素材</div>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

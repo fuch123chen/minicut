@@ -1,0 +1,10 @@
+{
+  "name": "minicut",
+  "version": "0.1.0",
+  "private": true,
+  "description": "瀏覽器端多軌影片剪輯器（參考剪映專業版的功能架構，原創實作）",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
